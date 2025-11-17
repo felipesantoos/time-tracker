@@ -2,6 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
 :root {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
@@ -10,73 +11,77 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  overflow-x: hidden;
-  background-color: #FAFAFA;
-}
-
 * {
   box-sizing: border-box;
 }
 
+  body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background-color: #FFFFFF;
+    color: #000000;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
 #root {
   width: 100%;
   min-height: 100vh;
+  }
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar - Black and White */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #FFFFFF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888;
+  background: #000000;
   border-radius: 4px;
+  opacity: 0.2;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #000000;
+  opacity: 0.4;
 }
 
-/* Toggl-style classes */
+/* Notion-style utility classes */
 @layer components {
-  .btn-play {
-    @apply w-14 h-14 rounded-full bg-toggl-red hover:bg-red-600
-           flex items-center justify-center text-white shadow-lg
-           transition-all duration-200;
+  .app-card {
+    @apply bg-background rounded-lg border border-black/10 p-6;
+    @apply hover:bg-black/5 transition-colors;
   }
 
-  .btn-play.active {
-    @apply bg-red-600;
+  .clean-input {
+    @apply border-0 border-b border-black/10;
+    @apply focus:border-black focus:border-b-2 outline-none;
+    @apply text-foreground placeholder:text-black/40;
+    @apply px-2 py-3 bg-transparent;
+    @apply text-base;
   }
 
-  .time-entry-card {
-    @apply bg-white rounded-lg p-4 shadow-sm hover:shadow-md
-           transition-shadow border border-gray-100;
+  .status-badge {
+    @apply inline-flex items-center gap-2 px-3 py-1.5;
+    @apply rounded-md text-sm font-medium;
+    @apply bg-black text-white;
   }
 
-  .input-clean {
-    @apply border-0 border-b-2 border-gray-200 
-           focus:border-toggl-purple outline-none px-2 py-3
-           bg-transparent;
+  .sidebar-nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-lg;
+    @apply text-black/60 hover:bg-black/5 transition-colors;
+    @apply cursor-pointer text-sm;
   }
 
-  .sidebar-link {
-    @apply flex items-center gap-3 px-4 py-3 rounded-lg
-           text-gray-600 hover:bg-gray-100 transition-colors
-           cursor-pointer;
-  }
-
-  .sidebar-link.active {
-    @apply bg-toggl-purple bg-opacity-10 text-toggl-purple font-medium;
+  .sidebar-nav-item.active {
+    @apply bg-black/10 text-black font-medium;
   }
 }
 

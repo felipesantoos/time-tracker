@@ -1,184 +1,91 @@
-import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
-import Sidebar from "./components/Sidebar";
-import TimerWidget from "./components/TimerWidget";
-import TimeEntriesList from "./components/TimeEntriesList";
-import ProjectList from "./components/ProjectList";
-import WindowControls from "./components/WindowControls";
-import Timer from "./components/Timer";
-import { getProjects, getRecentSessions } from "./lib/db";
-import type { Project, TimeSession } from "./lib/db";
+import MainLayout from "./layouts/MainLayout";
+import TimeEntriesPanel from "./components/entries/TimeEntriesPanel";
+import { useUIState } from "./contexts/UIStateContext";
+import { useEffect, useState } from "react";
+import { useSettings } from "./contexts/SettingsContext";
+import { useDailyLimits } from "./hooks/useDailyLimits";
+import { useNotifications } from "./hooks/useNotifications";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { useTrayMenu } from "./hooks/useTrayMenu";
+import LimitWarning from "./components/limits/LimitWarning";
 
-type View = "timer" | "projects" | "stats";
+import ProjectsModal from "./components/modals/ProjectsModal";
+import SettingsModal from "./components/modals/SettingsModal";
+import OnboardingModal from "./components/modals/OnboardingModal";
 
 function App() {
-  const [activeView, setActiveView] = useState<View>("timer");
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [sessions, setSessions] = useState<TimeSession[]>([]);
-  const [showPomodoro, setShowPomodoro] = useState(false);
-  const [continueProjectId, setContinueProjectId] = useState<number | null | undefined>(undefined);
-  const [continueDescription, setContinueDescription] = useState<string | null | undefined>(undefined);
-  const [autoStartTimer, setAutoStartTimer] = useState(false);
+  const { uiState, openModal } = useUIState();
+  const { settings } = useSettings();
+  const [showLimitWarning, setShowLimitWarning] = useState(false);
 
-  const loadData = async () => {
-    try {
-      const [projectsData, sessionsData] = await Promise.all([
-        getProjects(),
-        getRecentSessions(50),
-      ]);
-      setProjects(projectsData);
-      setSessions(sessionsData);
-    } catch (error) {
-      console.error("Failed to load data:", error);
-    }
-  };
+  // Daily limits monitoring
+  useDailyLimits();
+  
+  // Notifications for timer/pomodoro
+  useNotifications();
+  
+  // Global keyboard shortcuts
+  useKeyboardShortcuts();
+  
+  // Tray menu integration
+  useTrayMenu();
 
+  // Check if onboarding is needed
   useEffect(() => {
-    loadData();
-  }, []);
+    const onboardingCompleted = localStorage.getItem("onboarding_completed");
+    if (!onboardingCompleted) {
+      openModal("onboarding");
+    }
+  }, [openModal]);
 
-  const handleContinueSession = (projectId?: number | null, description?: string | null) => {
-    // Switch to timer view and pre-populate with session data, then auto-start
-    setContinueProjectId(projectId);
-    setContinueDescription(description);
-    setAutoStartTimer(true);
-    setActiveView("timer");
-    setShowPomodoro(false);
-    
-    // Reset the continue values after a short delay to allow the effect to trigger
-    setTimeout(() => {
-      setContinueProjectId(undefined);
-      setContinueDescription(undefined);
-      setAutoStartTimer(false);
-    }, 100);
-  };
+  // Apply theme
+  useEffect(() => {
+    if (settings.theme === "dark" || (settings.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [settings.theme]);
 
   return (
-    <div className="flex h-screen bg-toggl-bg overflow-hidden">
+    <>
       <Toaster position="top-right" richColors />
+      {showLimitWarning && <LimitWarning onDismiss={() => setShowLimitWarning(false)} />}
       
-      {/* Sidebar */}
-      <Sidebar activeView={activeView} onViewChange={(view) => setActiveView(view as View)} />
+      <MainLayout>
+        {uiState.activeView === "today" && (
+          <TimeEntriesPanel />
+        )}
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Bar */}
-        <div className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <h2 className="text-lg font-semibold text-toggl-dark">
-              {activeView === "timer" && "Timer"}
-              {activeView === "projects" && "Projects"}
-              {activeView === "stats" && "Reports"}
-            </h2>
-            
-            {activeView === "timer" && (
-              <div className="flex items-center gap-2 ml-4">
-                <button
-                  onClick={() => setShowPomodoro(false)}
-                  className={`px-3 py-1 text-sm rounded-md transition-colors ${
-                    !showPomodoro
-                      ? "bg-toggl-purple text-white"
-                      : "text-gray-600 hover:bg-gray-100"
-                  }`}
-                >
-                  Stopwatch
-                </button>
-                <button
-                  onClick={() => setShowPomodoro(true)}
-                  className={`px-3 py-1 text-sm rounded-md transition-colors ${
-                    showPomodoro
-                      ? "bg-toggl-purple text-white"
-                      : "text-gray-600 hover:bg-gray-100"
-                  }`}
-                >
-                  Pomodoro
-                </button>
+        {uiState.activeView === "week" && (
+          <div className="flex-1 p-8">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center py-16 text-muted">
+                <p className="text-lg font-medium">Week view coming soon</p>
+                <p className="text-sm mt-2">Track your time across the week</p>
               </div>
-            )}
+            </div>
           </div>
+        )}
 
-          <WindowControls />
-        </div>
-
-        {/* Content Area */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="max-w-6xl mx-auto p-6">
-            {activeView === "timer" && (
-              <div className="space-y-6">
-                {/* Timer Widget */}
-                {!showPomodoro ? (
-                  <TimerWidget
-                    projects={projects}
-                    onSessionSaved={loadData}
-                    initialProjectId={continueProjectId}
-                    initialDescription={continueDescription}
-                    autoStart={autoStartTimer}
-                  />
-                ) : (
-                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                    <Timer
-                      projects={projects}
-                      onRefresh={loadData}
-                    />
-                  </div>
-                )}
-
-                {/* Time Entries List */}
-                <div>
-                  <h3 className="text-lg font-semibold text-toggl-dark mb-4">
-                    Recent Entries
-                  </h3>
-                  <TimeEntriesList
-                    sessions={sessions}
-                    projects={projects}
-                    onRefresh={loadData}
-                    onContinue={handleContinueSession}
-                  />
-                </div>
+        {uiState.activeView === "projects" && (
+          <div className="flex-1 p-8">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center py-16 text-muted">
+                <p className="text-lg font-medium">Projects view coming soon</p>
+                <p className="text-sm mt-2">Manage and view all your projects</p>
               </div>
-            )}
-
-            {activeView === "projects" && (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <ProjectList projects={projects} onRefresh={loadData} />
-              </div>
-            )}
-
-            {activeView === "stats" && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                    <div className="text-3xl font-bold text-toggl-purple">
-                      {projects.length}
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Projects</div>
-                  </div>
-                  
-                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                    <div className="text-3xl font-bold text-toggl-dark">
-                      {sessions.length}
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Sessions</div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                  <h3 className="text-lg font-semibold text-toggl-dark mb-4">
-                    All Sessions
-                  </h3>
-                  <TimeEntriesList
-                    sessions={sessions}
-                    projects={projects}
-                    onRefresh={loadData}
-                    onContinue={handleContinueSession}
-                  />
-                </div>
-              </div>
-            )}
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+      </MainLayout>
+
+      {/* Modals */}
+      {uiState.activeModal === "projects" && <ProjectsModal />}
+      {uiState.activeModal === "settings" && <SettingsModal />}
+      {uiState.activeModal === "onboarding" && <OnboardingModal />}
+    </>
   );
 }
 

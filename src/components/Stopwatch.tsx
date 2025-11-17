@@ -3,20 +3,18 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { formatTime } from "../lib/utils";
 import { startSession, endSession, updateTrayTime } from "../lib/db";
-import type { Project, Task } from "../lib/db";
+import type { Project } from "../lib/db";
 
 interface StopwatchProps {
   projects: Project[];
-  tasks: Task[];
   onRefresh: () => void;
 }
 
-export default function Stopwatch({ projects, tasks, onRefresh }: StopwatchProps) {
+export default function Stopwatch({ projects, onRefresh }: StopwatchProps) {
   const [seconds, setSeconds] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
-  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
 
   useEffect(() => {
     let interval: number | undefined;
@@ -42,7 +40,7 @@ export default function Stopwatch({ projects, tasks, onRefresh }: StopwatchProps
     try {
       const id = await startSession(
         selectedProjectId || undefined,
-        selectedTaskId || undefined,
+        undefined,
         "stopwatch"
       );
       setSessionId(id);
@@ -85,10 +83,6 @@ export default function Stopwatch({ projects, tasks, onRefresh }: StopwatchProps
     updateTrayTime("");
     toast.info("Cronômetro resetado");
   };
-
-  const filteredTasks = selectedProjectId
-    ? tasks.filter((t) => t.project_id === selectedProjectId)
-    : tasks;
 
   return (
     <div className="space-y-6">
@@ -144,7 +138,6 @@ export default function Stopwatch({ projects, tasks, onRefresh }: StopwatchProps
             value={selectedProjectId || ""}
             onChange={(e) => {
               setSelectedProjectId(e.target.value ? Number(e.target.value) : null);
-              setSelectedTaskId(null);
             }}
             disabled={isRunning}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -153,27 +146,6 @@ export default function Stopwatch({ projects, tasks, onRefresh }: StopwatchProps
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Tarefa (opcional)
-          </label>
-          <select
-            value={selectedTaskId || ""}
-            onChange={(e) =>
-              setSelectedTaskId(e.target.value ? Number(e.target.value) : null)
-            }
-            disabled={isRunning || !selectedProjectId}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option value="">Sem tarefa</option>
-            {filteredTasks.map((task) => (
-              <option key={task.id} value={task.id}>
-                {task.name}
               </option>
             ))}
           </select>

@@ -107,15 +107,15 @@ export default function WindowControls() {
   }, [appWindow]);
 
   return (
-    <div className="flex items-center gap-1 p-1.5 bg-gray-100 rounded-lg">
-      <span className="text-xs text-gray-600 mr-1 hidden sm:inline">Size:</span>
+    <div className="flex items-center gap-1 p-1.5 bg-black/5 rounded-lg border border-black/10">
+      <span className="text-xs text-black/60 mr-1 hidden sm:inline">Size:</span>
       
       <button
         onClick={setMaximize}
         className={`flex items-center justify-center p-1.5 text-xs rounded transition-colors cursor-pointer ${
           windowMode === 'maximize'
-            ? 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300'
-            : 'text-gray-700 bg-white hover:bg-gray-50 border border-gray-300'
+            ? 'text-white bg-black hover:bg-black/90 border border-black'
+            : 'text-black bg-white hover:bg-black/5 border border-black/20'
         }`}
         title="Maximize"
       >
@@ -127,8 +127,8 @@ export default function WindowControls() {
         onClick={setHalfWidth}
         className={`flex items-center justify-center p-1.5 text-xs rounded transition-colors cursor-pointer ${
           windowMode === 'half'
-            ? 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300'
-            : 'text-gray-700 bg-white hover:bg-gray-50 border border-gray-300'
+            ? 'text-white bg-black hover:bg-black/90 border border-black'
+            : 'text-black bg-white hover:bg-black/5 border border-black/20'
         }`}
         title="Half width"
       >
@@ -140,8 +140,8 @@ export default function WindowControls() {
         onClick={setQuarter}
         className={`flex items-center justify-center p-1.5 text-xs rounded transition-colors cursor-pointer ${
           windowMode === 'quarter'
-            ? 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300'
-            : 'text-gray-700 bg-white hover:bg-gray-50 border border-gray-300'
+            ? 'text-white bg-black hover:bg-black/90 border border-black'
+            : 'text-black bg-white hover:bg-black/5 border border-black/20'
         }`}
         title="Quarter size"
       >
@@ -153,8 +153,8 @@ export default function WindowControls() {
         onClick={setFloating}
         className={`flex items-center justify-center p-1.5 text-xs rounded transition-colors cursor-pointer ${
           windowMode === 'float'
-            ? 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-300'
-            : 'text-gray-700 bg-white hover:bg-gray-50 border border-gray-300'
+            ? 'text-white bg-black hover:bg-black/90 border border-black'
+            : 'text-black bg-white hover:bg-black/5 border border-black/20'
         }`}
         title="Floating window"
       >
@@ -162,14 +162,14 @@ export default function WindowControls() {
         <span className="ml-1 hidden md:inline">Float</span>
       </button>
 
-      <div className="h-6 w-px bg-gray-300 mx-1"></div>
+      <div className="h-6 w-px bg-black/20 mx-1"></div>
       
       <button
         onClick={toggleAlwaysOnTop}
         className={`flex items-center justify-center p-1.5 text-xs rounded transition-colors cursor-pointer ${
           isAlwaysOnTop 
-            ? 'text-blue-700 bg-blue-50 hover:bg-blue-100' 
-            : 'text-gray-500 hover:bg-gray-100'
+            ? 'text-white bg-black hover:bg-black/90 border border-black' 
+            : 'text-black/60 bg-white hover:bg-black/5 border border-black/20'
         }`}
         title={isAlwaysOnTop ? "Disable always on top" : "Enable always on top"}
       >

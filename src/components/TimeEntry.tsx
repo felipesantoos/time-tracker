@@ -5,6 +5,17 @@ import type { TimeSession, Project } from "../lib/db";
 import { toast } from "sonner";
 import Database from "@tauri-apps/plugin-sql";
 import { updateSession } from "../lib/db";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 interface TimeEntryProps {
   session: TimeSession;
@@ -14,7 +25,6 @@ interface TimeEntryProps {
 }
 
 export default function TimeEntry({ session, project, onDelete, onContinue }: TimeEntryProps) {
-  const [showMenu, setShowMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editDescription, setEditDescription] = useState(session.description || "");
@@ -42,7 +52,7 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
   const handleDeleteClick = () => {
     if (!confirmDelete) {
       setConfirmDelete(true);
-      setTimeout(() => setConfirmDelete(false), 3000); // Reset after 3 seconds
+      setTimeout(() => setConfirmDelete(false), 3000);
     } else {
       handleDelete();
     }
@@ -51,7 +61,6 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
   const handleDelete = async () => {
     if (!session.id) return;
     
-    setShowMenu(false);
     setConfirmDelete(false);
     
     try {
@@ -67,7 +76,6 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
 
   const handleContinue = () => {
     onContinue(session.project_id, session.description);
-    setShowMenu(false);
   };
 
   const timestampToTimeInput = (timestamp: number): string => {
@@ -85,7 +93,6 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
   };
 
   const handleEdit = () => {
-    setShowMenu(false);
     setEditDescription(session.description || "");
     setEditStartTime(timestampToTimeInput(session.started_at));
     setEditEndTime(session.ended_at ? timestampToTimeInput(session.ended_at) : "");
@@ -103,20 +110,16 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
     if (!session.id) return;
 
     try {
-      // Parse times
       const newStartedAt = parseTimeInput(editStartTime, session.started_at);
       const newEndedAt = editEndTime ? parseTimeInput(editEndTime, session.ended_at || session.started_at) : undefined;
 
-      // Validate: end time must be after start time
       if (newEndedAt && newEndedAt <= newStartedAt) {
         toast.error("End time must be after start time");
         return;
       }
 
-      // Calculate new duration
       const newDuration = newEndedAt ? newEndedAt - newStartedAt : undefined;
 
-      // Update database
       await updateSession(
         session.id,
         editDescription || undefined,
@@ -127,7 +130,7 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
 
       toast.success("Entry updated");
       setIsEditing(false);
-      onDelete(); // Refresh list
+      onDelete();
     } catch (error) {
       console.error("Failed to update session:", error);
       toast.error("Failed to update entry");
@@ -136,160 +139,145 @@ export default function TimeEntry({ session, project, onDelete, onContinue }: Ti
 
   if (isEditing) {
     return (
-      <div className="time-entry-card relative bg-blue-50">
+      <Card className="p-4 bg-black/5 border-black/10">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 space-y-3">
-            {/* Description Input */}
-            <input
+            <Input
               type="text"
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
               placeholder="Description"
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="border-black/10"
             />
 
-            {/* Project Display (read-only) */}
-            <div className="flex items-center gap-2">
               {project && (
-                <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 text-sm">
                   <div
                     className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: project.color || "#9CA3AF" }}
+                  style={{ backgroundColor: project.color }}
                   />
-                  <span className="text-sm text-toggl-dark">{project.name}</span>
+                <span className="text-black">{project.name}</span>
                 </div>
               )}
-            </div>
 
-            {/* Time Inputs */}
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-600">Start:</label>
-                <input
+                <label className="text-xs text-black/60">Start:</label>
+                <Input
                   type="time"
                   value={editStartTime}
                   onChange={(e) => setEditStartTime(e.target.value)}
-                  className="px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-32 border-black/10"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-600">End:</label>
-                <input
+                <label className="text-xs text-black/60">End:</label>
+                <Input
                   type="time"
                   value={editEndTime}
                   onChange={(e) => setEditEndTime(e.target.value)}
-                  className="px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-32 border-black/10"
                 />
               </div>
             </div>
           </div>
 
-          {/* Save/Cancel Buttons */}
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={handleSave}
-              className="p-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-              title="Save"
+              size="icon"
+              className="bg-black hover:bg-black/90"
             >
               <Check className="w-4 h-4" />
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleCancel}
-              className="p-2 bg-gray-400 text-white rounded-md hover:bg-gray-500 transition-colors"
-              title="Cancel"
+              size="icon"
+              variant="outline"
+              className="border-black/20"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="time-entry-card relative">
+    <Card className={cn(
+      "p-4 transition-all group border-black/10",
+      "hover:bg-black/5"
+    )}>
       <div className="flex items-start justify-between">
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           {session.description && (
-            <div className="text-sm text-gray-900 font-medium mb-1">
+            <div className="text-sm text-black font-medium mb-1 truncate">
               {session.description}
             </div>
           )}
 
-          <div className="flex items-center gap-2 mb-1">
             {project && (
-              <div className="flex items-center gap-2">
+            <Badge 
+              variant="outline" 
+              className="mb-2 gap-1.5 border-black/20"
+            >
                 <div
-                  className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: project.color || "#9CA3AF" }}
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: project.color }}
                 />
-                <span className="text-sm text-toggl-dark">{project.name}</span>
-              </div>
+              {project.name}
+            </Badge>
             )}
-            {!project && !session.description && (
-              <span className="text-gray-400 text-sm">No description</span>
-            )}
-          </div>
 
-          <div className="text-xs text-gray-500">
+            {!project && !session.description && (
+            <span className="text-black/60 text-sm">No description</span>
+            )}
+
+          <div className="text-xs text-black/60">
             {formatTimeRange(session.started_at, session.ended_at)}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-lg font-semibold text-toggl-dark tabular-nums">
+        <div className="flex items-center gap-3 ml-4">
+          <div className="text-base font-semibold text-black tabular-nums">
             {session.duration_seconds
               ? formatTime(session.duration_seconds)
               : "In progress"}
           </div>
 
-          <div className="relative">
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="p-1 hover:bg-gray-100 rounded transition-colors"
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-black/60 hover:text-black hover:bg-black/5"
             >
-              <MoreVertical className="w-4 h-4 text-gray-400" />
-            </button>
-
-            {showMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowMenu(false)}
-                />
-                <div className="absolute right-0 top-8 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[150px]">
-                  <button
-                    onClick={handleEdit}
-                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
-                  >
-                    <Edit className="w-4 h-4" />
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleEdit}>
+                <Edit className="w-4 h-4 mr-2" />
                     Edit
-                  </button>
-                  <button
-                    onClick={handleContinue}
-                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
-                  >
-                    <Play className="w-4 h-4" />
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleContinue}>
+                <Play className="w-4 h-4 mr-2" />
                     Continue
-                  </button>
-                  <button
+              </DropdownMenuItem>
+              <DropdownMenuItem
                     onClick={handleDeleteClick}
-                    className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
-                      confirmDelete
-                        ? "bg-red-600 text-white hover:bg-red-700"
-                        : "text-red-600 hover:bg-red-50"
-                    }`}
+                className={cn(
+                  confirmDelete && "bg-black text-white"
+                )}
                   >
-                    <Trash2 className="w-4 h-4" />
-                    {confirmDelete ? "Click again to confirm" : "Delete"}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+                <Trash2 className="w-4 h-4 mr-2" />
+                {confirmDelete ? "Click to confirm" : "Delete"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
-

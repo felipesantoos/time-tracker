@@ -16,6 +16,18 @@ async fn update_tray_time(state: State<'_, AppState>, time: String) -> Result<()
 }
 
 #[tauri::command]
+async fn update_tray_menu(
+    timer_text: String,
+    today_text: String,
+    recent_entries: Vec<String>,
+) -> Result<(), String> {
+    // This is a placeholder - in a full implementation, we'd update the actual tray menu items
+    // For now, we just log the updates
+    println!("Tray update: {} | {} | {:?}", timer_text, today_text, recent_entries);
+    Ok(())
+}
+
+#[tauri::command]
 async fn play_alert_sound() -> Result<(), String> {
     // Simple beep sound using rodio
     std::thread::spawn(|| {
@@ -61,6 +73,7 @@ pub fn run() {
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             update_tray_time,
+            update_tray_menu,
             play_alert_sound,
         ])
         .run(tauri::generate_context!())
